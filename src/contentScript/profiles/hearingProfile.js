@@ -1,6 +1,5 @@
-import { showVisualNotification } from '../domUtils';
+import { showVisualNotification, muteMedia, stopAutoplay } from '../domUtils';
 
-// ── Вмикаємо стандартні HTML5 субтитри ───────────────────────────────────────
 function enableCaptionsOnVideo(video) {
     const tryEnable = () => {
         const tracks = Array.from(video.textTracks);
@@ -16,19 +15,14 @@ function enableCaptionsOnVideo(video) {
     setTimeout(tryEnable, 1800);
 }
 
-// ── Сучасний плаваючий банер (Glassmorphism) ──────────────────────────────────
-// Не обгортаємо відео, а просто додаємо плаваючий бейдж поверх нього
 function addModernWarningBadge(video) {
     const parent = video.parentElement;
     if (!parent) return;
 
     const badge = document.createElement('div');
-    badge.dataset.insiteTagged = 'true';
     
-    // ДОДАНО: Клас для того, щоб domUtils.js міг знайти і видалити цей бейдж при вимкненні
     badge.className = 'insite-warning-badge'; 
     
-    // Сучасний дизайн: напівпрозорий темний фон, заокруглені кути, іконка
     badge.style.cssText = `
         position: absolute !important;
         top: 12px !important;
@@ -59,15 +53,14 @@ function addModernWarningBadge(video) {
         <span>Немає HTML5 субтитрів</span>
     `;
 
-    // Щоб absolute працював правильно, батьківський елемент має бути relative
     if (window.getComputedStyle(parent).position === 'static') {
         parent.style.position = 'relative';
+        parent.dataset.insitePos = 'true';
     }
     
     parent.appendChild(badge);
 }
 
-// ── Overlay для сповіщень ─────────────────────────────────────────────────────
 function ensureOverlay() {
     let el = document.getElementById('insite-hearing-overlay');
     if (!el) {
@@ -86,7 +79,6 @@ function ensureOverlay() {
     return el;
 }
 
-// ── MutationObserver за ARIA live regions ─────────────────────────────────────
 function setupLiveRegionObserver() {
     if (window._insiteHearingObserver) return;
 
@@ -103,11 +95,9 @@ function setupLiveRegionObserver() {
 
     window._insiteHearingObserver = new MutationObserver((mutations) => {
         for (const mut of mutations) {
-            // 1. Перевірка доданих нових вузлів
             for (const node of mut.addedNodes) {
                 if (node.nodeType !== Node.ELEMENT_NODE) continue;
 
-                // Ігноруємо наші власні елементи розширення
                 if (node.id === 'insite-hearing-overlay' || (node.classList && node.classList.contains('insite-ignore-mutation'))) continue;
                 if (node.closest && node.closest('#insite-hearing-overlay')) continue;
 
@@ -119,11 +109,9 @@ function setupLiveRegionObserver() {
                 }
             }
             
-            // 2. Перевірка зміни тексту (САМЕ ТУТ БУЛА ДІРА ДЛЯ КРАШІВ)
             if (mut.type === 'childList' || mut.type === 'characterData') {
                 const target = mut.target.nodeType === Node.TEXT_NODE ? mut.target.parentElement : mut.target;
                 
-                // ГОЛОВНИЙ ЗАПОБІЖНИК: Ігноруємо зміни тексту всередині нашого ж оверлею!
                 if (target && target.closest && target.closest('#insite-hearing-overlay')) continue;
                 if (target && target.classList && target.classList.contains('insite-ignore-mutation')) continue;
 
@@ -143,18 +131,39 @@ function setupLiveRegionObserver() {
     });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// applyDOM викликається для кожного рівня окремо, тому налаштування накопичуються тут
+const opts = { badge: false, captions: false, mute: false };
+
+export function resetHearingState() {
+    opts.badge = opts.captions = opts.mute = false;
+}
+
+const isYouTube = () => window.location.hostname.includes('youtube.com');
+
+function processVideo(video) {
+    if (opts.mute) muteMedia(video);
+    if (isYouTube()) return;
+
+    const hasTracks = video.querySelectorAll('track').length > 0 || (video.textTracks?.length ?? 0) > 0;
+    if (!hasTracks) {
+        if (opts.badge && !video.dataset.insiteBadge) {
+            video.dataset.insiteBadge = 'true';
+            addModernWarningBadge(video);
+        }
+    } else if (opts.captions && !video.dataset.insiteCaptions) {
+        video.dataset.insiteCaptions = 'true';
+        enableCaptionsOnVideo(video);
+    }
+}
 
 export const hearingProfile = {
     id: 'hearing',
     name: 'Слухові порушення',
 
-    // active=null означає: застосувати все (стан чекбоксів не задано)
     applyCSS: (level, active = null) => {
         const has = (id) => active === null || active.has(id);
         let css = '';
 
-        // Виділення відео/аудіо та алертів — керується visual-alerts
         if (has('visual-alerts')) css += `
             video:not([muted]), audio {
                 outline: 3px solid #FF6B00 !important;
@@ -168,7 +177,6 @@ export const hearingProfile = {
             }
         `;
 
-        // Підсвітка ARIA live regions — керується aria-live
         if ((level === 'medium' || level === 'high') && has('aria-live')) css += `
             [aria-live], [role="status"], [role="alert"] {
                 border-left: 5px solid #1565C0 !important;
@@ -178,7 +186,6 @@ export const hearingProfile = {
             }
         `;
 
-        // Посилений стиль + показ прихованого SR-тексту — рівень high, aria-live
         if (level === 'high' && has('aria-live')) css += `
             [aria-live], [role="status"], [role="alert"] {
                 border: 4px solid #1565C0 !important;
@@ -208,70 +215,47 @@ export const hearingProfile = {
 
     applyDOM: (level, active = null) => {
         const has = (id) => active === null || active.has(id);
+        const mediumPlus = level === 'medium' || level === 'high';
 
-        // Оверлей для візуальних сповіщень
-        if ((level === 'medium' || level === 'high') && has('visual-alerts')) {
-            ensureOverlay();
-        }
+        if (has('mark-video')) opts.badge = true;
+        if ((level === 'medium' && has('mark-video')) || (level === 'high' && has('show-captions'))) opts.captions = true;
+        if (level === 'high' && has('stop-audio')) opts.mute = true;
 
-        const isYouTube = window.location.hostname.includes('youtube.com');
+        if (mediumPlus && has('visual-alerts')) ensureOverlay();
 
-        // Спеціальний алгоритм для YouTube
-        if (isYouTube && (level === 'medium' || level === 'high') && has('mark-video')) {
+        if (isYouTube() && mediumPlus && has('mark-video')) {
             const tryClickYT = () => {
                 const ccBtn = document.querySelector('.ytp-subtitles-button');
-                if (ccBtn && ccBtn.getAttribute('aria-pressed') === 'false') {
-                    ccBtn.click();
-                }
+                if (ccBtn && ccBtn.getAttribute('aria-pressed') === 'false') ccBtn.click();
             };
             tryClickYT();
             setTimeout(tryClickYT, 1500);
             setTimeout(tryClickYT, 3000);
         }
 
-        // Обробка всіх відео на сторінці
-        document.querySelectorAll('video').forEach((video) => {
-            if (video.dataset.insiteTagged) return;
-            video.dataset.insiteTagged = 'true';
+        document.querySelectorAll('video').forEach(processVideo);
 
-            if (!isYouTube) {
-                const domTracks = video.querySelectorAll('track').length;
-                const apiTracks = video.textTracks?.length ?? 0;
-                const hasTracks = domTracks > 0 || apiTracks > 0;
-
-                if (!hasTracks && has('mark-video')) {
-                    addModernWarningBadge(video);
-                } else if (hasTracks) {
-                    // medium: mark-video включає і ввімкнення наявних субтитрів
-                    // high: окремий чекбокс show-captions
-                    const shouldEnable = (level === 'medium' && has('mark-video')) ||
-                                         (level === 'high' && has('show-captions'));
-                    if (shouldEnable) enableCaptionsOnVideo(video);
-                }
-            }
-
-            // Вимкнути звук відео — stop-audio (high)
-            if (level === 'high' && has('stop-audio')) {
-                video.muted = true;
-            }
-        });
-
-        // Зупинити автовідтворення аудіо (medium)
         if (level === 'medium' && has('stop-audio')) {
-            document.querySelectorAll('audio[autoplay], video[autoplay]').forEach(media => {
-                media.pause();
-                media.removeAttribute('autoplay');
+            document.querySelectorAll('audio[autoplay], video[autoplay]').forEach(stopAutoplay);
+        }
+
+        if (opts.mute) document.querySelectorAll('audio').forEach(muteMedia);
+
+        if (mediumPlus && has('aria-live')) setupLiveRegionObserver();
+
+        if (!window._insiteVideoObserver) {
+            window._insiteVideoObserver = new MutationObserver((mutations) => {
+                for (const mut of mutations) {
+                    for (const node of mut.addedNodes) {
+                        if (node.nodeType !== Node.ELEMENT_NODE) continue;
+                        if (node.tagName === 'VIDEO') processVideo(node);
+                        else if (node.tagName === 'AUDIO' && opts.mute) muteMedia(node);
+                        node.querySelectorAll('video').forEach(processVideo);
+                        if (opts.mute) node.querySelectorAll('audio').forEach(muteMedia);
+                    }
+                }
             });
-        }
-
-        // Вимкнути всі звуки (high)
-        if (level === 'high' && has('stop-audio')) {
-            document.querySelectorAll('audio').forEach(a => { a.muted = true; });
-        }
-
-        // Слідкувати за ARIA live regions
-        if ((level === 'medium' || level === 'high') && has('aria-live')) {
-            setupLiveRegionObserver();
+            window._insiteVideoObserver.observe(document.body, { childList: true, subtree: true });
         }
     },
 };

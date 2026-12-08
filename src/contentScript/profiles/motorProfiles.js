@@ -1,14 +1,14 @@
+import { setAttrWithBackup, addSkipLink } from '../domUtils';
+
 export const motorProfile = {
     id: 'motor',
     name: 'Моторні порушення',
 
-    // active=null означає: застосувати все (стан чекбоксів не задано)
     applyCSS: (level, active = null) => {
         const has = (id) => active === null || active.has(id);
         let css = '';
 
         if (level === 'low') {
-            // Рівень 1: Легкий
             if (has('min-target')) css += `
             button, [role="button"], a, input, select, textarea {
               min-height: 44px !important;
@@ -23,7 +23,6 @@ export const motorProfile = {
         }
 
         if (level === 'medium') {
-            // Рівень 2: Помірний
             if (has('large-target')) css += `
             button, [role="button"], input[type="submit"], input[type="button"], input[type="reset"] {
               min-height: 48px !important;
@@ -42,7 +41,6 @@ export const motorProfile = {
               padding: 8px 12px !important;
               font-size: 1rem !important;
             }
-            /* Розширення зони кліку (щоб легше було попасти мишкою при треморі) */
             button, [role="button"] { position: relative !important; }
             button::after, [role="button"]::after {
               content: "" !important;
@@ -59,7 +57,6 @@ export const motorProfile = {
         }
 
         if (level === 'high') {
-            // Рівень 3: Тяжкий
             if (has('xl-target')) css += `
             button, [role="button"], input[type="submit"], input[type="button"], input[type="reset"] {
               min-height: 56px !important;
@@ -83,7 +80,7 @@ export const motorProfile = {
             }`;
             if (has('focus-visible')) css += `
             *:focus {
-              outline: 5px solid #E65100 !important; /* Робимо фокус дуже яскравим (помаранчевим) */
+              outline: 5px solid #E65100 !important;
               outline-offset: 5px !important;
               box-shadow: 0 0 0 8px rgba(230, 81, 0, 0.35) !important;
             }`;
@@ -108,41 +105,26 @@ export const motorProfile = {
     applyDOM: (level, active = null) => {
         const has = (id) => active === null || active.has(id);
 
-        // Skip link — керується чекбоксом skip-link на будь-якому рівні
-        if (has('skip-link') && !document.querySelector('.insite-skip-link')) {
-            const skip = document.createElement('a');
-            skip.href = '#main, [role="main"], main';
-            skip.className = 'insite-skip-link';
-            skip.textContent = 'Перейти до основного контенту (клавіша Enter)';
-            skip.style.cssText = `
-              position: fixed !important; top: -100px !important; left: 10px !important;
-              background: #0D47A1 !important; color: #fff !important; padding: 12px 20px !important;
-              font-size: 1.1rem !important; font-weight: bold !important;
-              z-index: 999999 !important; border-radius: 4px !important;
-              text-decoration: none !important; transition: top 0.2s !important;
-            `;
-            skip.addEventListener('focus', () => { skip.style.top = '10px'; });
-            skip.addEventListener('blur', () => { skip.style.top = '-100px'; });
-            document.body.insertBefore(skip, document.body.firstChild);
+        if (has('skip-link')) {
+            addSkipLink({ background: '#0D47A1', color: '#fff', text: 'Перейти до основного контенту (клавіша Enter)' });
         }
 
-        // Клавіатурні альтернативи для hover — mouse-focus (medium, high)
         if (has('mouse-focus') && (level === 'medium' || level === 'high')) {
             document.querySelectorAll('[onmouseover], [onmouseenter]').forEach(el => {
-                if (!el.hasAttribute('onfocus') && !el.dataset.insiteTagged) {
-                    el.dataset.insiteTagged = 'true';
-                    el.setAttribute('onfocus', el.getAttribute('onmouseover') || el.getAttribute('onmouseenter'));
-                    el.setAttribute('tabindex', el.getAttribute('tabindex') || '0');
+                if (!el.hasAttribute('onfocus') && !el.dataset.insiteHover) {
+                    el.dataset.insiteHover = 'true';
+                    setAttrWithBackup(el, 'onfocus', el.getAttribute('onmouseover') || el.getAttribute('onmouseenter'));
+                    setAttrWithBackup(el, 'tabindex', el.getAttribute('tabindex') || '0');
                 }
             });
         }
 
-        // Позначення drag-and-drop елементів — drag-alt (high)
         if (level === 'high' && has('drag-alt')) {
             document.querySelectorAll('[draggable="true"]').forEach(el => {
-                if (!el.dataset.insiteTagged) {
-                    el.dataset.insiteTagged = 'true';
+                if (!el.dataset.insiteDrag) {
+                    el.dataset.insiteDrag = 'true';
                     const hint = document.createElement('small');
+                    hint.className = 'insite-drag-hint';
                     hint.style.cssText = 'display:block!important; color:#E65100!important; font-size:0.85em!important; font-weight:bold!important; margin-top:4px!important;';
                     hint.textContent = '👆 [Елемент перетягування]';
                     if (el.parentNode) {

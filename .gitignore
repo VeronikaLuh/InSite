@@ -21,3 +21,15 @@
 
 # secrets
 secrets.*.js
+# server data (телеметрія, моделі)
+/server/data/
+/server/data-synthetic/
+.env
+/server/serviceAccount*.json
+/server/.env
+*-firebase-adminsdk-*.json
+
+# server
+server/node_modules/
+/server/data-combined/
+/server/data-demo/

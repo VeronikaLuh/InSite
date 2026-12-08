@@ -1,0 +1,22 @@
+{
+  "name": "insite-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Телеметрія, інтелектуальний аналіз та рекомендації для розширення InSite",
+  "scripts": {
+    "start": "node src/index.js",
+    "seed": "node scripts/seed.js",
+    "train": "node scripts/train.js",
+    "evaluate": "node scripts/evaluate.js",
+    "test": "node --test",
+    "evaluate:cross": "node scripts/evaluate-cross.js",
+    "evaluate:poisoning": "node scripts/evaluate-poisoning.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

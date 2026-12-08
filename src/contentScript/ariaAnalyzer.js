@@ -1,90 +1,67 @@
-/**
- * ARIA Analyzer — AI-powered accessibility analyzer for browser pages.
- *
- * Core principle: W3C "First Rule of ARIA"
- *   Always prefer native semantic HTML. ARIA is only justified when:
- *   1. A native HTML element with the required semantics does not exist.
- *   2. A native element exists but is used correctly yet lacks an accessible name.
- *   3. Multiple identical landmarks need distinguishing labels.
- *
- * ARIA does NOT change visual appearance or add keyboard behaviour.
- * Incorrect or excessive ARIA harms accessibility more than no ARIA at all.
- */
-
-// ─── Heuristic label dictionary (Ukrainian) ────────────────────────────────
-const SEMANTIC_LABELS = {
-  close:      'Close',
-  dismiss:    'Close',
-  delete:     'Delete',
-  remove:     'Remove',
-  edit:       'Edit',
-  modify:     'Edit',
-  search:     'Search',
-  find:       'Search',
-  menu:       'Open menu',
-  hamburger:  'Open menu',
-  back:       'Go back',
-  forward:    'Go forward',
-  next:       'Next',
-  prev:       'Previous',
-  previous:   'Previous',
-  submit:     'Submit',
-  save:       'Save',
-  cancel:     'Cancel',
-  print:      'Print',
-  download:   'Download',
-  upload:     'Upload file',
-  share:      'Share',
-  like:       'Like',
-  favorite:   'Add to favourites',
-  bookmark:   'Bookmark',
-  add:        'Add',
-  create:     'Create',
-  settings:   'Settings',
-  config:     'Settings',
-  home:       'Home page',
-  info:       'Information',
-  help:       'Help',
-  logout:     'Log out',
-  login:      'Log in',
-  'sign-in':  'Sign in',
-  'sign-out': 'Sign out',
-  expand:     'Expand',
-  collapse:   'Collapse',
-  toggle:     'Toggle',
-  play:       'Play',
-  pause:      'Pause',
-  stop:       'Stop',
-  mute:       'Mute',
-  unmute:     'Unmute',
-  fullscreen: 'Full screen',
-  zoom:       'Zoom',
-  refresh:    'Refresh',
-  reload:     'Reload',
-  filter:     'Filter',
-  sort:       'Sort',
-  send:       'Send',
-  reply:      'Reply',
-  copy:       'Copy',
-  cut:        'Cut',
-  paste:      'Paste',
-  undo:       'Undo',
-  redo:       'Redo',
-  open:       'Open',
-  more:       'More options',
-  options:    'Options',
-  zoom_in:    'Zoom in',
-  zoom_out:   'Zoom out',
-  arrow:      'Navigate',
-  cart:       'Shopping cart',
-  wishlist:   'Wish list',
-  profile:    'Profile',
-  avatar:     'User avatar',
-  notification: 'Notifications',
-  alert:      'Alert',
+// ARIA додається лише там, де нативного HTML недостатньо; без впевненої мітки показується попередження
+const T = {
+  uk: {
+    close: 'Закрити', delete: 'Видалити', remove: 'Прибрати', edit: 'Редагувати', search: 'Пошук',
+    menu: 'Відкрити меню', back: 'Назад', forward: 'Вперед', next: 'Далі', previous: 'Назад',
+    submit: 'Надіслати', save: 'Зберегти', cancel: 'Скасувати', print: 'Друкувати', download: 'Завантажити',
+    upload: 'Завантажити файл', share: 'Поділитися', like: 'Подобається', favorite: 'Додати в обране',
+    bookmark: 'Додати закладку', add: 'Додати', create: 'Створити', settings: 'Налаштування', home: 'Головна сторінка',
+    info: 'Інформація', help: 'Довідка', logout: 'Вийти', login: 'Увійти', expand: 'Розгорнути', collapse: 'Згорнути',
+    play: 'Відтворити', pause: 'Пауза', stop: 'Зупинити', mute: 'Вимкнути звук', unmute: 'Увімкнути звук',
+    fullscreen: 'На весь екран', zoomIn: 'Збільшити', zoomOut: 'Зменшити', refresh: 'Оновити', filter: 'Фільтр',
+    sort: 'Сортувати', send: 'Надіслати', reply: 'Відповісти', copy: 'Копіювати', more: 'Більше дій',
+    cart: 'Кошик', wishlist: 'Список бажань', profile: 'Профіль', notifications: 'Сповіщення',
+    about: 'про', mainNav: 'Основна навігація', secondNav: 'Додаткова навігація', footerNav: 'Навігація у підвалі',
+    pageHeader: 'Шапка сторінки', sectionHeader: 'Шапка розділу', header: 'Шапка',
+    pageFooter: 'Підвал сторінки', sectionFooter: 'Підвал розділу', footer: 'Підвал',
+    sidebar: 'Бічна панель', related: 'Пов\'язаний вміст', aside: 'Додатковий вміст',
+    email: 'Електронна пошта', password: 'Пароль', tel: 'Номер телефону', url: 'Вебадреса', number: 'Число',
+    date: 'Дата', time: 'Час', month: 'Місяць', week: 'Тиждень', range: 'Повзунок', color: 'Колір',
+    text: 'Текстове поле', checkbox: 'Прапорець', radio: 'Перемикач', select: 'Список вибору', textarea: 'Багаторядкове поле',
+    input: 'Поле введення', frame: 'Вбудований фрейм', video: 'відео', map: 'карта',
+  },
+  en: {
+    close: 'Close', delete: 'Delete', remove: 'Remove', edit: 'Edit', search: 'Search',
+    menu: 'Open menu', back: 'Go back', forward: 'Go forward', next: 'Next', previous: 'Previous',
+    submit: 'Submit', save: 'Save', cancel: 'Cancel', print: 'Print', download: 'Download',
+    upload: 'Upload file', share: 'Share', like: 'Like', favorite: 'Add to favourites',
+    bookmark: 'Bookmark', add: 'Add', create: 'Create', settings: 'Settings', home: 'Home page',
+    info: 'Information', help: 'Help', logout: 'Log out', login: 'Log in', expand: 'Expand', collapse: 'Collapse',
+    play: 'Play', pause: 'Pause', stop: 'Stop', mute: 'Mute', unmute: 'Unmute',
+    fullscreen: 'Full screen', zoomIn: 'Zoom in', zoomOut: 'Zoom out', refresh: 'Refresh', filter: 'Filter',
+    sort: 'Sort', send: 'Send', reply: 'Reply', copy: 'Copy', more: 'More options',
+    cart: 'Shopping cart', wishlist: 'Wish list', profile: 'Profile', notifications: 'Notifications',
+    about: 'about', mainNav: 'Main navigation', secondNav: 'Secondary navigation', footerNav: 'Footer navigation',
+    pageHeader: 'Page header', sectionHeader: 'Section header', header: 'Header',
+    pageFooter: 'Page footer', sectionFooter: 'Section footer', footer: 'Footer',
+    sidebar: 'Sidebar', related: 'Related content', aside: 'Supplementary content',
+    email: 'Email address', password: 'Password', tel: 'Phone number', url: 'Web address', number: 'Number',
+    date: 'Date', time: 'Time', month: 'Month', week: 'Week', range: 'Range', color: 'Colour',
+    text: 'Text field', checkbox: 'Checkbox', radio: 'Radio button', select: 'Select', textarea: 'Text area',
+    input: 'Input field', frame: 'Embedded frame', video: 'video', map: 'Map',
+  },
 };
 
-// Link text that is ambiguous out of context
+// Порівнюються цілі слова, а не підрядки ('add' не має збігатися з 'padding')
+const WORDS = {
+  close: 'close', dismiss: 'close', delete: 'delete', trash: 'delete', remove: 'remove',
+  edit: 'edit', pencil: 'edit', modify: 'edit', search: 'search', magnifier: 'search', find: 'search',
+  menu: 'menu', hamburger: 'menu', burger: 'menu', bars: 'menu', back: 'back', forward: 'forward',
+  next: 'next', prev: 'previous', previous: 'previous', submit: 'submit', save: 'save', cancel: 'cancel',
+  print: 'print', download: 'download', upload: 'upload', share: 'share', like: 'like', heart: 'favorite',
+  favorite: 'favorite', favourite: 'favorite', bookmark: 'bookmark', add: 'add', plus: 'add', create: 'create',
+  settings: 'settings', gear: 'settings', cog: 'settings', config: 'settings', home: 'home', info: 'info',
+  help: 'help', logout: 'logout', 'log-out': 'logout', 'sign-out': 'logout', signout: 'logout',
+  login: 'login', 'log-in': 'login', 'sign-in': 'login', signin: 'login', expand: 'expand', collapse: 'collapse',
+  play: 'play', pause: 'pause', stop: 'stop', mute: 'mute', unmute: 'unmute', fullscreen: 'fullscreen',
+  'zoom-in': 'zoomIn', 'zoom-out': 'zoomOut', refresh: 'refresh', reload: 'refresh', filter: 'filter',
+  sort: 'sort', send: 'send', reply: 'reply', copy: 'copy', more: 'more', ellipsis: 'more', kebab: 'more',
+  cart: 'cart', basket: 'cart', wishlist: 'wishlist', profile: 'profile', user: 'profile', account: 'profile',
+  avatar: 'profile', notification: 'notifications', notifications: 'notifications', bell: 'notifications',
+}
+
+const DIRECTION = { left: 'previous', right: 'next' }
+
 const AMBIGUOUS_LINK_TEXTS = new Set([
   'click here', 'here', 'read more', 'more', 'learn more',
   'details', 'link', 'this link', 'continue', 'click', 'go',
@@ -93,131 +70,91 @@ const AMBIGUOUS_LINK_TEXTS = new Set([
   'натисніть тут', 'перейти', 'більше', 'ще', 'подробиці',
 ]);
 
-// ─── Chrome Built-in AI (Prompt API) helpers ───────────────────────────────
+let pending = new Map();
+let lastResult = null;
 
-async function checkAIAvailability() {
-  try {
-    const api = window.ai?.languageModel ?? window.LanguageModel ?? null;
-    if (!api) return { available: false, api: null };
-    const caps = await api.availability?.() ?? await api.capabilities?.();
-    const status = caps?.available ?? caps?.status ?? caps;
-    if (status === 'no' || status === 'unavailable') return { available: false, api: null };
-    return { available: true, api };
-  } catch {
-    return { available: false, api: null };
-  }
+function pageLang() {
+  const raw = (document.documentElement.lang || document.body?.lang || '').toLowerCase();
+  return raw.split(/[-_]/)[0] || '';
+}
+const labelLang = lang => (lang === 'uk' ? 'uk' : 'en');
+
+function words(str) {
+  return String(str || '')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
 }
 
-async function createAISession(api) {
-  try {
-    return await api.create({
-      systemPrompt:
-        'You are an accessibility expert. Generate concise English aria-labels for HTML elements. ' +
-        'The label must describe the element\'s PURPOSE (not its appearance). ' +
-        'Maximum 6 words. Reply with ONLY the label text, nothing else.',
-    });
-  } catch {
-    return null;
-  }
+function tokensOf(element) {
+  const parts = [element.className?.baseVal ?? element.className, element.id];
+  element.querySelectorAll('i, span, svg, use, img').forEach(child => {
+    parts.push(child.className?.baseVal ?? child.className);
+    const href = child.getAttribute('href') || child.getAttribute('xlink:href');
+    if (href) parts.push(href.split('#').pop());
+    if (child.tagName === 'IMG') parts.push(child.getAttribute('src')?.split('/').pop()?.split('.')[0]);
+  });
+  return words(parts.join(' '));
 }
 
-async function generateLabelWithAI(session, element, context) {
-  try {
-    const tag = element.tagName.toLowerCase();
-    const cls = element.className ? ` class="${String(element.className).substring(0, 60)}"` : '';
-    const prompt =
-      `Element: <${tag}${cls}>\n` +
-      `Context: ${context.substring(0, 200)}\n` +
-      `Generate a short English aria-label (max 6 words) for this element's purpose.`;
-    const result = await session.prompt(prompt);
-    return result?.trim().replace(/^["'«»]|["'«»]$/g, '') || null;
-  } catch {
-    return null;
+function dictionaryKey(tokens) {
+  for (let i = 0; i < tokens.length - 1; i++) {
+    const k = WORDS[`${tokens[i]}-${tokens[i + 1]}`];
+    if (k) return k;
   }
-}
-
-// ─── Heuristic label from element's own attributes / children ──────────────
-
-function heuristicLabel(element) {
-  // 1. SVG <title> inside
-  const svgTitle = element.querySelector('svg title');
-  if (svgTitle?.textContent.trim()) return svgTitle.textContent.trim();
-
-  // 2. title attribute
-  if (element.title?.trim()) return element.title.trim();
-
-  // 3. data-tooltip / data-title / data-label
-  const d = element.dataset;
-  const dataHint = d.tooltip ?? d.title ?? d.label ?? d.ariaLabel ?? d.hint ?? null;
-  if (dataHint?.trim()) return dataHint.trim();
-
-  // 4. alt of contained image
-  const iconImg = element.querySelector('img[alt]:not([alt=""])');
-  if (iconImg) return iconImg.alt.trim();
-
-  // 5. class + id against semantic dictionary
-  const classAndId = `${element.className ?? ''} ${element.id ?? ''}`.toLowerCase();
-  for (const [pattern, label] of Object.entries(SEMANTIC_LABELS)) {
-    if (classAndId.includes(pattern)) return label;
+  for (const t of tokens) if (WORDS[t]) return WORDS[t];
+  if (tokens.some(t => t === 'arrow' || t === 'chevron' || t === 'caret')) {
+    for (const t of tokens) if (DIRECTION[t]) return DIRECTION[t];
   }
-
   return null;
 }
 
-// ─── Context string for AI prompt ──────────────────────────────────────────
+function heuristicLabel(element, L) {
+  const svgTitle = element.querySelector('svg title');
+  if (svgTitle?.textContent.trim()) return svgTitle.textContent.trim();
+  if (element.title?.trim()) return element.title.trim();
+  const d = element.dataset;
+  const dataHint = d.tooltip ?? d.title ?? d.label ?? d.ariaLabel ?? d.hint ?? null;
+  if (dataHint?.trim()) return dataHint.trim();
+  const iconImg = element.querySelector('img[alt]:not([alt=""])');
+  if (iconImg) return iconImg.alt.trim();
+  const key = dictionaryKey(tokensOf(element));
+  return key ? L[key] : null;
+}
 
 function getContext(element) {
   const parts = [];
-
-  const section = element.closest('section, article, nav, header, main, aside, form, li, td');
-  if (section) {
-     // 1. Заголовок найближчої структурної секції (h1-h6)
-    const heading = section.querySelector('h1, h2, h3, h4, h5, h6');
-    if (heading?.textContent.trim()) {
-      parts.push(`Heading: "${heading.textContent.trim().substring(0, 60)}"`);
-    }
+  const section = element.closest('section, article, nav, header, main, aside, form, li, td, dialog');
+  const heading = section?.querySelector('h1, h2, h3, h4, h5, h6');
+  if (heading?.textContent.trim()) parts.push(`Heading: "${heading.textContent.trim().substring(0, 60)}"`);
+  const parent = element.parentElement;
+  if (parent && !parent.matches('body, html, main')) {
+    const parentText = (parent.innerText ?? parent.textContent ?? '').replace(/\s+/g, ' ').trim().substring(0, 120);
+    if (parentText) parts.push(`Near text: "${parentText}"`);
   }
-  // 2. Текст батьківського елемента (без тексту самого елемента)
-  const parentText = element.parentElement?.textContent
-    ?.replace(element.textContent ?? '', '').trim().substring(0, 120);
-  if (parentText) parts.push(`Near text: "${parentText}"`);
-
-    // 3. id та class елемента
-  if (element.id) parts.push(`id="${element.id}"`);
-  if (element.className) parts.push(`class="${String(element.className).substring(0, 60)}"`);
-
+  const tokens = tokensOf(element).slice(0, 12).join(' ');
+  if (tokens) parts.push(`Class and icon words: ${tokens}`);
+  if (element.getAttribute('href')) parts.push(`Link target: ${element.getAttribute('href').substring(0, 80)}`);
   return parts.join('; ') || 'No context';
 }
-
-// ─── Utility helpers ────────────────────────────────────────────────────────
 
 function isVisible(el) {
   if (!el.getBoundingClientRect) return false;
   const rect = el.getBoundingClientRect();
   if (rect.width === 0 && rect.height === 0) return false;
   const s = window.getComputedStyle(el);
-  return (
-    s.display !== 'none' &&
-    s.visibility !== 'hidden' &&
-    s.opacity !== '0' &&
-    !el.closest('[hidden]') &&
-    el.getAttribute('aria-hidden') !== 'true'
-  );
+  return s.display !== 'none' && s.visibility !== 'hidden' && s.opacity !== '0' &&
+    !el.closest('[hidden]') && el.getAttribute('aria-hidden') !== 'true';
 }
 
 function alreadyHasAccessibleName(el) {
-  return !!(
-    el.getAttribute('aria-labelledby') ||
-    el.getAttribute('aria-label')?.trim() ||
-    el.getAttribute('title')?.trim() ||
-    el.getAttribute('alt')?.trim()
-  );
+  return !!(el.getAttribute('aria-labelledby') || el.getAttribute('aria-label')?.trim() ||
+    el.getAttribute('title')?.trim() || el.getAttribute('alt')?.trim());
 }
 
-/**
- * Set an attribute while saving the original value for later restoration.
- * Tracks changes with data-aw-orig-<attr> backup attributes.
- */
+const describe = el => (el.id ? `#${el.id}` : `${el.tagName.toLowerCase()}${el.classList.length ? '.' + [...el.classList].slice(0, 2).join('.') : ''}`);
+
 function applyAttr(el, attr, value) {
   const backupKey = `data-aw-orig-${attr}`;
   if (!el.hasAttribute(backupKey)) {
@@ -227,387 +164,234 @@ function applyAttr(el, attr, value) {
   el.setAttribute('data-insite-aria-fixed', 'true');
 }
 
-// ─── Cleanup / undo all fixes applied by this module ───────────────────────
-
 export function removeAriaFixes() {
+  pending = new Map();
+  lastResult = null;
   document.querySelectorAll('[data-insite-aria-fixed]').forEach(el => {
-    const toRestore = [];
     for (const attr of Array.from(el.attributes)) {
-      if (attr.name.startsWith('data-aw-orig-')) {
-        const originalAttr = attr.name.slice('data-aw-orig-'.length);
-        toRestore.push({ originalAttr, saved: attr.value });
-      }
-    }
-    for (const { originalAttr, saved } of toRestore) {
-      if (saved === '\x00none') {
-        el.removeAttribute(originalAttr);
-      } else {
-        el.setAttribute(originalAttr, saved);
-      }
-      el.removeAttribute(`data-aw-orig-${originalAttr}`);
+      if (!attr.name.startsWith('data-aw-orig-')) continue;
+      const originalAttr = attr.name.slice('data-aw-orig-'.length);
+      if (attr.value === '\x00none') el.removeAttribute(originalAttr);
+      else el.setAttribute(originalAttr, attr.value);
+      el.removeAttribute(attr.name);
     }
     el.removeAttribute('data-insite-aria-fixed');
   });
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// MAIN ENTRY POINT
-// ═══════════════════════════════════════════════════════════════════════════
+export function getPageLang() {
+  const lang = pageLang();
+  return { lang, labelLang: labelLang(lang) };
+}
 
-/**
- * Analyse the current page and apply ARIA fixes where justified.
- *
- * @returns {{ fixed: Array, warnings: Array, aiUsed: boolean }}
- */
-export async function analyzeAndFixAria() {
-  const result = {
-    fixed: [],     // { type, description, selector }
-    warnings: [],  // { type, description, selector } – First Rule violations, manual fix needed
-    aiUsed: false,
+export function analyzeAria() {
+  removeAriaFixes();
+  const lang = pageLang();
+  const L = T[labelLang(lang)];
+  const result = { fixed: [], warnings: [], pending: [], lang, labelLang: labelLang(lang) };
+
+  const needsLabel = (el, kind) => {
+    const id = String(pending.size + 1);
+    pending.set(id, { el, kind });
+    result.pending.push({ id, kind, tag: el.tagName.toLowerCase(), context: getContext(el) });
   };
 
-  // Attempt to boot Chrome AI session (graceful degradation if unavailable)
-  const { available, api } = await checkAIAvailability();
-  let aiSession = null;
-  if (available) {
-    aiSession = await createAISession(api);
-    if (aiSession) result.aiUsed = true;
-  }
+  checkIconOnlyButtons(result, L, needsLabel);
+  checkEmptyLinks(result, L, needsLabel);
+  checkAmbiguousLinks(result, L);
+  checkMultipleLandmarks(result, L);
+  checkUnlabeledInputs(result, L);
+  checkIframes(result, L);
+  checkSvgs(result);
+  checkCustomInteractiveElements(result, L, needsLabel);
 
-  try {
-    await checkIconOnlyButtons(result, aiSession);
-    await checkEmptyLinks(result, aiSession);
-    checkAmbiguousLinks(result);
-    checkMultipleLandmarks(result);
-    checkUnlabeledInputs(result);
-    checkIframes(result);
-    checkDecorativeSvgs(result);
-    checkCustomInteractiveElements(result);  // warnings only (First Rule)
-  } finally {
-    try { aiSession?.destroy(); } catch { /* ignore */ }
-  }
-
+  lastResult = result;
   return result;
 }
 
-// ─── Check 1: Icon-only buttons ─────────────────────────────────────────────
-// <button> is the correct native element (First Rule satisfied).
-// When it contains only icons with no visible text, it lacks an accessible
-// name → aria-label is the right solution.
+export function finalizeAria(labels = {}, ai = {}) {
+  const result = lastResult ?? { fixed: [], warnings: [], lang: pageLang() };
+  let aiLabeled = 0;
+  for (const [id, { el, kind }] of pending) {
+    const label = typeof labels[id] === 'string' ? labels[id] : null;
+    if (label) {
+      applyAttr(el, 'aria-label', label);
+      aiLabeled++;
+      result.fixed.push({ type: `ai-${kind}`, description: `<${el.tagName.toLowerCase()}> без доступного імені → aria-label="${label}" (Chrome AI)`, selector: describe(el) });
+    } else {
+      result.warnings.push({
+        type: 'no-accessible-name',
+        description: `<${el.tagName.toLowerCase()}> ${describe(el)} без доступного імені — призначення визначити не вдалося, потрібна ручна мітка`,
+        selector: describe(el),
+      });
+    }
+  }
+  pending = new Map();
+  const { pending: _omit, ...rest } = result;
+  return { ...rest, aiUsed: aiLabeled > 0, aiLabeled, aiStatus: ai.status ?? null };
+}
 
-async function checkIconOnlyButtons(result, aiSession) {
-  const buttons = document.querySelectorAll(
-    'button:not([aria-label]):not([aria-labelledby]), [role="button"]:not([aria-label]):not([aria-labelledby])',
-  );
+function checkIconOnlyButtons(result, L, needsLabel) {
+  const buttons = document.querySelectorAll('button:not([aria-label]):not([aria-labelledby])');
   for (const btn of buttons) {
     if (!isVisible(btn) || btn.hasAttribute('data-insite-aria-fixed')) continue;
-
-    const visibleText = btn.textContent?.trim();
-    if (visibleText) continue; // Has text — accessible name is sufficient
-
-    let label = heuristicLabel(btn);
-    if (!label && aiSession) label = await generateLabelWithAI(aiSession, btn, getContext(btn));
-    label = label || 'Button';
-
+    if (btn.textContent?.trim() || btn.title?.trim()) continue;
+    const label = heuristicLabel(btn, L);
+    if (!label) { needsLabel(btn, 'button'); continue; }
     applyAttr(btn, 'aria-label', label);
-    result.fixed.push({
-      type: 'icon-button',
-      description: `<button> без видимого тексту → aria-label="${label}"`,
-      selector: btn.id ? `#${btn.id}` : `button.${[...btn.classList].join('.')}`,
-    });
+    result.fixed.push({ type: 'icon-button', description: `<button> без видимого тексту → aria-label="${label}"`, selector: describe(btn) });
   }
 }
 
-// ─── Check 2: Empty / icon-only links ───────────────────────────────────────
-// <a> is correct native element. No visible text + no accessible name
-// → aria-label is justified.
-
-async function checkEmptyLinks(result, aiSession) {
-  const links = document.querySelectorAll(
-    'a[href]:not([aria-label]):not([aria-labelledby])',
-  );
+function checkEmptyLinks(result, L, needsLabel) {
+  const links = document.querySelectorAll('a[href]:not([aria-label]):not([aria-labelledby])');
   for (const link of links) {
     if (!isVisible(link) || link.hasAttribute('data-insite-aria-fixed')) continue;
-
-    const visibleText = link.textContent?.trim();
-    if (visibleText) continue;
-
-    // img with alt inside provides the accessible name
+    if (link.textContent?.trim() || link.title?.trim()) continue;
     if (link.querySelector('img[alt]:not([alt=""])')) continue;
-
-    let label = heuristicLabel(link);
-    if (!label && aiSession) label = await generateLabelWithAI(aiSession, link, getContext(link));
-    label = label || 'Link';
-
+    const label = heuristicLabel(link, L);
+    if (!label) { needsLabel(link, 'link'); continue; }
     applyAttr(link, 'aria-label', label);
-    result.fixed.push({
-      type: 'empty-link',
-      description: `<a> без тексту → aria-label="${label}"`,
-      selector: link.id ? `#${link.id}` : 'a (без тексту)',
-    });
+    result.fixed.push({ type: 'empty-link', description: `<a> без тексту → aria-label="${label}"`, selector: describe(link) });
   }
 }
 
-// ─── Check 3: Ambiguous link text ────────────────────────────────────────────
-// Native <a> is fine, but non-descriptive text like "click here" or "read more"
-// is meaningless out of context for screen reader users who navigate by links.
-// aria-label with full context is the correct solution.
-
-function checkAmbiguousLinks(result) {
-  const links = document.querySelectorAll(
-    'a[href]:not([aria-label]):not([aria-labelledby])',
-  );
+function checkAmbiguousLinks(result, L) {
+  const links = document.querySelectorAll('a[href]:not([aria-label]):not([aria-labelledby])');
   links.forEach(link => {
     if (!isVisible(link) || link.hasAttribute('data-insite-aria-fixed')) return;
-
     const text = link.textContent?.trim().toLowerCase();
     if (!text || !AMBIGUOUS_LINK_TEXTS.has(text)) return;
-
-    // Build a descriptive label from the surrounding paragraph / heading
+    const own = link.textContent.trim();
     const container = link.closest('p, li, td, dd, figcaption');
     const contextText = container?.textContent?.replace(link.textContent ?? '', '').trim().substring(0, 80);
-
     const nearHeading = link.closest('section, article')?.querySelector('h1, h2, h3, h4')?.textContent?.trim().substring(0, 60);
-
-    const label = contextText
-      ? `${link.textContent.trim()} — ${contextText}`
-      : nearHeading
-      ? `${link.textContent.trim()} about: ${nearHeading}`
-      : link.textContent.trim();
-
+    if (!contextText && !nearHeading) {
+      result.warnings.push({ type: 'ambiguous-link', description: `Посилання «${own}» без контексту — замініть текст на описовий`, selector: describe(link) });
+      return;
+    }
+    // видимий текст лишається на початку мітки (WCAG 2.5.3)
+    const label = contextText ? `${own} — ${contextText}` : `${own} ${L.about}: ${nearHeading}`;
     applyAttr(link, 'aria-label', label);
-    result.fixed.push({
-      type: 'ambiguous-link',
-      description: `<a> з нечітким текстом "${link.textContent.trim()}" → aria-label з контекстом`,
-      selector: 'a[href]',
-    });
+    result.fixed.push({ type: 'ambiguous-link', description: `<a> з нечітким текстом "${own}" → aria-label з контекстом`, selector: describe(link) });
   });
 }
 
-// ─── Check 4: Multiple identical landmarks ───────────────────────────────────
-// Native landmark elements (<nav>, <header>, <footer>, <aside>) are correct.
-// When several of the same type appear, screen readers cannot distinguish them
-// without aria-label / aria-labelledby — WCAG 2.4.6 Headings and Labels.
-
-function checkMultipleLandmarks(result) {
-  const LANDMARK_FALLBACKS = {
-    nav:    ['Main navigation', 'Secondary navigation', 'Footer navigation'],
-    header: ['Page header', 'Section header', 'Header'],
-    footer: ['Page footer', 'Section footer', 'Footer'],
-    aside:  ['Sidebar', 'Related content', 'Supplementary content'],
+function checkMultipleLandmarks(result, L) {
+  const FALLBACKS = {
+    nav: [L.mainNav, L.secondNav, L.footerNav],
+    header: [L.pageHeader, L.sectionHeader, L.header],
+    footer: [L.pageFooter, L.sectionFooter, L.footer],
+    aside: [L.sidebar, L.related, L.aside],
   };
-
-  for (const [tag, fallbacks] of Object.entries(LANDMARK_FALLBACKS)) {
-    const elements = Array.from(
-      document.querySelectorAll(`${tag}:not([aria-label]):not([aria-labelledby])`),
-    ).filter(isVisible);
-
-    if (elements.length < 2) continue; // Single instance needs no disambiguation
-
+  for (const [tag, fallbacks] of Object.entries(FALLBACKS)) {
+    const elements = Array.from(document.querySelectorAll(`${tag}:not([aria-label]):not([aria-labelledby])`)).filter(isVisible);
+    if (elements.length < 2) continue;
     elements.forEach((el, index) => {
       if (el.hasAttribute('data-insite-aria-fixed')) return;
-
-      // Prefer referencing an inner heading (more semantic than a static string)
       const innerHeading = el.querySelector('h1, h2, h3, h4, h5, h6');
       if (innerHeading?.textContent.trim()) {
-        if (!innerHeading.id) {
-          innerHeading.id = `aw-heading-${Date.now()}-${index}`;
-        }
+        if (!innerHeading.id) applyAttr(innerHeading, 'id', `insite-heading-${index}-${Math.random().toString(36).slice(2, 8)}`);
         applyAttr(el, 'aria-labelledby', innerHeading.id);
-        result.fixed.push({
-          type: 'landmark-label',
-          description: `<${tag}> #${index + 1} → aria-labelledby на внутрішній заголовок`,
-          selector: tag,
-        });
+        result.fixed.push({ type: 'landmark-label', description: `<${tag}> #${index + 1} → aria-labelledby на внутрішній заголовок`, selector: tag });
         return;
       }
-
-      // No inner heading → use positional fallback label
       const label = fallbacks[Math.min(index, fallbacks.length - 1)];
       applyAttr(el, 'aria-label', label);
-      result.fixed.push({
-        type: 'landmark-label',
-        description: `<${tag}> #${index + 1} серед кількох → aria-label="${label}"`,
-        selector: tag,
-      });
+      result.fixed.push({ type: 'landmark-label', description: `<${tag}> #${index + 1} серед кількох → aria-label="${label}"`, selector: tag });
     });
   }
 }
 
-// ─── Check 5: Unlabelled form inputs ─────────────────────────────────────────
-// Native <input>, <select>, <textarea> are correct.
-// When no <label> is associated (explicit for/id or implicit wrapping),
-// and no aria-label / title / placeholder exists, the input has no accessible name.
-
-function checkUnlabeledInputs(result) {
-  const EXCLUDED_TYPES = new Set(['hidden', 'submit', 'button', 'reset', 'image']);
-  const TYPE_LABELS = {
-    email:    'Email address',
-    password: 'Password',
-    search:   'Search',
-    tel:      'Phone number',
-    url:      'Web address',
-    number:   'Number',
-    date:     'Date',
-    time:     'Time',
-    month:    'Month',
-    week:     'Week',
-    range:    'Range',
-    color:    'Color',
-    text:     'Text field',
-    checkbox: 'Checkbox',
-    radio:    'Radio button',
-    select:   'Select',
-    textarea: 'Text area',
-  };
-
-  const inputs = document.querySelectorAll('input, select, textarea');
-  inputs.forEach(input => {
+function checkUnlabeledInputs(result, L) {
+  const EXCLUDED = new Set(['hidden', 'submit', 'button', 'reset', 'image']);
+  document.querySelectorAll('input, select, textarea').forEach(input => {
     if (!isVisible(input) || input.hasAttribute('data-insite-aria-fixed')) return;
-    if (input.getAttribute('aria-hidden') === 'true') return;
-
     const type = (input.getAttribute('type') ?? input.tagName.toLowerCase()).toLowerCase();
-    if (EXCLUDED_TYPES.has(type)) return;
-
-    // 1. Explicit label via for/id
-    if (input.id && document.querySelector(`label[for="${input.id}"]`)) return;
-    // 2. Implicit label (input wrapped in <label>)
-    if (input.closest('label')) return;
-    // 3. Already labelled via ARIA / title
-    if (alreadyHasAccessibleName(input)) return;
+    if (EXCLUDED.has(type)) return;
+    if (input.id && document.querySelector(`label[for="${CSS.escape(input.id)}"]`)) return;
+    if (input.closest('label') || alreadyHasAccessibleName(input)) return;
 
     const placeholder = input.getAttribute('placeholder')?.trim();
-    const name = input.getAttribute('name')?.replace(/[-_]/g, ' ').trim();
-    const label =
-      placeholder ||
-      name ||
-      TYPE_LABELS[type] ||
-      'Input field';
-
+    const label = placeholder || L[type] || L.input;
     applyAttr(input, 'aria-label', label);
-    result.fixed.push({
-      type: 'unlabeled-input',
-      description: `<${input.tagName.toLowerCase()}> без підпису → aria-label="${label}"`,
-      selector: input.id ? `#${input.id}` : `${input.tagName.toLowerCase()}[name="${input.getAttribute('name')}"]`,
-    });
+    result.fixed.push({ type: 'unlabeled-input', description: `<${input.tagName.toLowerCase()}> без підпису → aria-label="${label}"`, selector: describe(input) });
+    if (!placeholder) {
+      result.warnings.push({ type: 'unlabeled-input', description: `Поле ${describe(input)} отримало лише загальну мітку «${label}» — додайте видимий <label>`, selector: describe(input) });
+    }
   });
 }
 
-// ─── Check 6: Iframes without title ──────────────────────────────────────────
-// <iframe title="..."> is the HTML-native solution — not ARIA.
-// Screen readers announce the title when users encounter an iframe.
-
-function checkIframes(result) {
-  const iframes = document.querySelectorAll(
-    'iframe:not([title]):not([aria-label]):not([aria-labelledby])',
-  );
-  iframes.forEach((iframe, index) => {
+function checkIframes(result, L) {
+  document.querySelectorAll('iframe:not([title]):not([aria-label]):not([aria-labelledby])').forEach((iframe, index) => {
     if (!isVisible(iframe) || iframe.hasAttribute('data-insite-aria-fixed')) return;
-
-    const src = iframe.src ?? '';
-    let label = 'Embedded frame';
+    let label = L.frame;
     try {
-      const host = src ? new URL(src).hostname : '';
-      if (host.includes('youtube') || host.includes('youtu.be')) label = 'YouTube video';
-      else if (host.includes('vimeo'))           label = 'Vimeo video';
-      else if (host.includes('google.com/maps')) label = 'Google Maps';
-      else if (host.includes('maps.google'))     label = 'Google Maps';
-      else if (host.includes('facebook'))        label = 'Facebook';
-      else if (host.includes('twitter') || host.includes('x.com')) label = 'Twitter / X';
-      else if (host.includes('instagram'))       label = 'Instagram';
-      else if (host.includes('tiktok'))          label = 'TikTok';
-      else if (host.includes('spotify'))         label = 'Spotify';
-    } catch { /* invalid src */ }
-
+      const u = new URL(iframe.src, location.href);
+      const host = u.hostname;
+      if (/(^|\.)youtube(-nocookie)?\.com$|(^|\.)youtu\.be$/.test(host)) label = `YouTube ${L.video}`;
+      else if (/(^|\.)vimeo\.com$/.test(host)) label = `Vimeo ${L.video}`;
+      else if (host.startsWith('maps.google.') || (/(^|\.)google\./.test(host) && u.pathname.startsWith('/maps'))) label = `Google ${L.map}`;
+      else if (/(^|\.)facebook\.com$/.test(host)) label = 'Facebook';
+      else if (/(^|\.)(twitter|x)\.com$/.test(host)) label = 'X (Twitter)';
+      else if (/(^|\.)instagram\.com$/.test(host)) label = 'Instagram';
+      else if (/(^|\.)tiktok\.com$/.test(host)) label = 'TikTok';
+      else if (/(^|\.)spotify\.com$/.test(host)) label = 'Spotify';
+    } catch {  }
     applyAttr(iframe, 'title', label);
-    result.fixed.push({
-      type: 'iframe-title',
-      description: `<iframe> без title → title="${label}"`,
-      selector: `iframe (${index + 1})`,
-    });
+    result.fixed.push({ type: 'iframe-title', description: `<iframe> без title → title="${label}"`, selector: `iframe (${index + 1})` });
   });
 }
 
-// ─── Check 7: Decorative inline SVGs ────────────────────────────────────────
-// Inline <svg> used as decorative icons must have aria-hidden="true" and
-// focusable="false" so screen readers skip them silently.
-// Informative SVGs must have role="img" and aria-label or an inner <title>.
-
-function checkDecorativeSvgs(result) {
-  const svgs = document.querySelectorAll(
-    'svg:not([aria-label]):not([aria-labelledby]):not([aria-hidden]):not([role="img"])',
-  );
-  svgs.forEach(svg => {
-    if (svg.hasAttribute('data-insite-aria-fixed')) return;
-
-    const hasTitle = !!svg.querySelector('title')?.textContent.trim();
-    if (hasTitle) return; // Informative SVG — has its own title, do not touch
-
-    // If inside an already-labelled interactive element → mark as decorative
-    const labelledParent = svg.closest('[aria-label], [aria-labelledby], button, a');
-    if (labelledParent) {
-      // The parent provides the accessible name; SVG is purely decorative
+// Великі SVG без імені (графіки, схеми) не ховаються, а потрапляють у попередження
+const ICON_MAX = 48;
+function checkSvgs(result) {
+  document.querySelectorAll('svg:not([aria-label]):not([aria-labelledby]):not([aria-hidden]):not([role])').forEach(svg => {
+    if (svg.hasAttribute('data-insite-aria-fixed') || svg.closest('[aria-hidden="true"]')) return;
+    if (svg.querySelector('title, desc, text')) return;
+    const parent = svg.closest('[aria-label], [aria-labelledby], button, a, label');
+    const parentNamed = !!parent && (!!parent.textContent.trim() || alreadyHasAccessibleName(parent));
+    const rect = svg.getBoundingClientRect();
+    const small = rect.width <= ICON_MAX && rect.height <= ICON_MAX;
+    if (parentNamed || small) {
       applyAttr(svg, 'aria-hidden', 'true');
       applyAttr(svg, 'focusable', 'false');
       result.fixed.push({
         type: 'decorative-svg',
-        description: 'Декоративна <svg> всередині підписаного батька → aria-hidden="true" focusable="false"',
+        description: parentNamed ? 'Іконка <svg> у підписаному елементі → aria-hidden="true"' : 'Маленька іконка <svg> без імені → aria-hidden="true"',
         selector: 'svg',
       });
-      return;
+    } else if (isVisible(svg)) {
+      result.warnings.push({
+        type: 'unnamed-svg',
+        description: `Велике <svg> (${Math.round(rect.width)}×${Math.round(rect.height)}) без доступного імені — якщо це графік чи схема, додайте role="img" і aria-label`,
+        selector: 'svg',
+      });
     }
-
-    // Standalone SVG with no accessible name — treat as decorative
-    applyAttr(svg, 'aria-hidden', 'true');
-    applyAttr(svg, 'focusable', 'false');
-    result.fixed.push({
-      type: 'decorative-svg',
-      description: 'Самостійна декоративна <svg> → aria-hidden="true" focusable="false"',
-      selector: 'svg',
-    });
   });
 }
 
-// ─── Check 8: Custom interactive elements (First Rule warnings) ──────────────
-// <div onclick> and <span onclick> violate the First Rule of ARIA.
-// They should be replaced with native <button> or <a>.
-// We warn the developer instead of auto-patching the underlying structure.
-// As a minimum safety patch we add tabindex="0" to role="button" elements
-// that have no keyboard access at all (otherwise they are keyboard traps).
-
-function checkCustomInteractiveElements(result) {
-  const suspects = document.querySelectorAll(
-    'div[onclick], span[onclick], li[onclick], div[role="button"], span[role="button"]',
-  );
-  suspects.forEach(el => {
+function checkCustomInteractiveElements(result, L, needsLabel) {
+  document.querySelectorAll('div[onclick], span[onclick], li[onclick], div[role="button"], span[role="button"]').forEach(el => {
     if (!isVisible(el) || el.hasAttribute('data-insite-aria-fixed')) return;
-
     const tag = el.tagName.toLowerCase();
     const role = el.getAttribute('role') ?? '';
-
     result.warnings.push({
       type: 'first-rule-violation',
-      description:
-        `<${tag}${role ? ` role="${role}"` : ''}> використовується як інтерактивний елемент. ` +
-        `Замініть на нативний <button> або <a> — це автоматично дасть клавіатурну поведінку ` +
-        `та screen-reader оголошення без жодного ARIA.`,
-      selector: el.id ? `#${el.id}` : `${tag}${role ? `[role="${role}"]` : '[onclick]'}`,
+      description: `<${tag}${role ? ` role="${role}"` : ''}> використовується як інтерактивний елемент. ` +
+        'Замініть на нативний <button> або <a> — це дасть клавіатурну поведінку та оголошення без жодного ARIA.',
+      selector: describe(el),
     });
-
-    // Minimum safety patch: role="button" without tabindex is unreachable by keyboard
-    if (role === 'button' && !el.hasAttribute('tabindex')) {
+    if (role !== 'button') return;
+    if (!el.hasAttribute('tabindex')) {
       applyAttr(el, 'tabindex', '0');
-      if (!alreadyHasAccessibleName(el) && !el.textContent?.trim()) {
-        const label = heuristicLabel(el) ?? 'Interactive element';
-        applyAttr(el, 'aria-label', label);
-      }
-      result.fixed.push({
-        type: 'custom-interactive-patch',
-        description:
-          `<${tag} role="button"> — додано tabindex="0" для доступу з клавіатури ` +
-          `(мінімальне виправлення; замініть на <button> для повної відповідності).`,
-        selector: el.id ? `#${el.id}` : tag,
-      });
+      result.fixed.push({ type: 'custom-interactive-patch', description: `<${tag} role="button"> → tabindex="0" (мінімальне виправлення; замініть на <button>)`, selector: describe(el) });
+    }
+    if (!alreadyHasAccessibleName(el) && !el.textContent?.trim()) {
+      const label = heuristicLabel(el, L);
+      if (!label) { needsLabel(el, 'button'); return; }
+      applyAttr(el, 'aria-label', label);
+      result.fixed.push({ type: 'icon-button', description: `<${tag} role="button"> без тексту → aria-label="${label}"`, selector: describe(el) });
     }
   });
 }

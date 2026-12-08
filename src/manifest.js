@@ -28,6 +28,7 @@ export default defineManifest({
     {
       matches: ['http://*/*', 'https://*/*'],
       js: ['src/contentScript/index.js'],
+      all_frames: true,
     },
   ],
   side_panel: {
@@ -39,8 +40,9 @@ export default defineManifest({
       matches: [],
     },
   ],
-  permissions: ['sidePanel', 'storage'],
+  // activeTab і scripting потрібні, щоб повторно підключити контент-скрипт після оновлення розширення
+  permissions: ['sidePanel', 'storage', 'alarms', 'activeTab', 'scripting'],
+  host_permissions: [`${process.env.VITE_INSITE_API || 'http://localhost:8787'}/*`],
   chrome_url_overrides: {
-    //newtab: 'newtab.html',
   },
 })

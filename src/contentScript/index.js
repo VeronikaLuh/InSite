@@ -1,9 +1,10 @@
 import { injectStyles, removeStyles, removeOverlay } from './domUtils';
 import { visualProfile }   from './profiles/visualProfile';
-import { hearingProfile }  from './profiles/hearingProfile';
+import { hearingProfile, resetHearingState } from './profiles/hearingProfile';
 import { motorProfile }    from './profiles/motorProfiles';
 import { cognitiveProfile } from './profiles/cognitiveProfile';
-import { analyzeAndFixAria, removeAriaFixes } from './ariaAnalyzer';
+import { analyzeAria, finalizeAria, getPageLang, removeAriaFixes } from './ariaAnalyzer';
+import { PROFILES as PROFILE_CONFIG } from '../config/profilesData';
 
 const PROFILES = {
   visual:    visualProfile,
@@ -12,55 +13,55 @@ const PROFILES = {
   cognitive: cognitiveProfile,
 };
 
-function applyProfile(profileId, level, checkboxState = {}) {
-  // Скинути попередні стилі і DOM-зміни
+// Зоровий профіль іде останнім, щоб його колірна схема мала пріоритет
+const APPLY_ORDER = ['cognitive', 'hearing', 'motor', 'visual'];
+const LEVEL_ORDER = ['low', 'medium', 'high'];
+
+function applySelection(checkboxState = {}) {
   removeStyles();
   removeOverlay();
-  removeAriaFixes();
+  resetHearingState();
 
-  if (!profileId || !level) return;
-
-  const profile = PROFILES[profileId];
-  if (!profile) {
-    console.warn('[insite] Unknown profile:', profileId);
-    return;
+  const plan = [];
+  for (const profileId of APPLY_ORDER) {
+    const profile = PROFILES[profileId];
+    const config = PROFILE_CONFIG[profileId];
+    if (!profile || !config) continue;
+    for (const level of LEVEL_ORDER) {
+      if (!config.levels.some(l => l.id === level)) continue;
+      const prefix = `${profileId}_${level}_`;
+      const on = Object.keys(checkboxState).filter(k => k.startsWith(prefix) && checkboxState[k]).map(k => k.slice(prefix.length));
+      if (on.length) plan.push({ profile, level, active: new Set(on) });
+    }
   }
+  if (!plan.length) return;
 
-  // Витягуємо активні чекбокси для поточного профілю та рівня
-  const prefix = `${profileId}_${level}_`;
-  const relevantKeys = Object.keys(checkboxState).filter(k => k.startsWith(prefix));
-  // Якщо немає збереженого стану — застосовуємо все (null = усе увімкнено)
-  const active = relevantKeys.length > 0
-    ? new Set(relevantKeys.filter(k => checkboxState[k]).map(k => k.slice(prefix.length)))
-    : null;
-
-  injectStyles(profile.applyCSS(level, active));
-  profile.applyDOM(level, active);
+  injectStyles(plan.map(p => p.profile.applyCSS(p.level, p.active)).join('\n'));
+  for (const p of plan) p.profile.applyDOM(p.level, p.active);
 }
 
-// Відновлення профілю при навігації / перезавантаженні сторінки
-chrome.storage.local.get(['activeProfile', 'activeLevel', 'isEnabled', 'checkboxState'], (data) => {
-  if (data.isEnabled && data.activeProfile && data.activeLevel) {
-    applyProfile(data.activeProfile, data.activeLevel, data.checkboxState || {});
-  }
+chrome.storage.local.get(['isEnabled', 'checkboxState'], (data) => {
+  if (data.isEnabled && data.checkboxState) applySelection(data.checkboxState);
 });
 
-// Слухаємо команди від Popup
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (message.type === 'APPLY_PROFILE') {
-    applyProfile(message.profileId, message.level, message.checkboxState || {});
+  if (message.type === 'APPLY_SELECTION') {
+    applySelection(message.checkboxState || {});
     sendResponse({ success: true });
   } else if (message.type === 'RESET') {
-    applyProfile(null, null, {});
+    applySelection({});
+    removeAriaFixes();
     sendResponse({ success: true });
+  } else if (message.type === 'ARIA_LANG') {
+    sendResponse({ success: true, result: getPageLang() });
   } else if (message.type === 'ANALYZE_ARIA') {
-    analyzeAndFixAria()
-      .then(result => sendResponse({ success: true, result }))
-      .catch(err => sendResponse({ success: false, error: err.message }));
-    return true; // тримаємо канал відкритим для async відповіді
+    try { sendResponse({ success: true, result: analyzeAria() }); }
+    catch (err) { sendResponse({ success: false, error: err.message }); }
+  } else if (message.type === 'FINALIZE_ARIA') {
+    try { sendResponse({ success: true, result: finalizeAria(message.labels, message.ai) }); }
+    catch (err) { sendResponse({ success: false, error: err.message }); }
   } else if (message.type === 'RESET_ARIA') {
     removeAriaFixes();
     sendResponse({ success: true });
   }
-  return true; // тримаємо канал відкритим для async відповіді
 });
